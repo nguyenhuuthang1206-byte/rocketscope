@@ -1,0 +1,14 @@
+{
+  "name": "rocketscope",
+  "version": "1.0.0",
+  "description": "Zero-backend Rocket Pool Saturn 1 telemetry, Megapool migration calculator, and trustless Node Operator inspector running directly against Ethereum Mainnet RPC.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/rocketscope.test.mjs",
+    "proof": "node scripts/generate-live-proof.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

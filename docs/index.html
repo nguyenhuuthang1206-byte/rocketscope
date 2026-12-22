@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RocketScope — Saturn 1 Mainnet Telemetry</title>
+  <meta name="description" content="Zero-backend Rocket Pool Saturn 1 telemetry, Megapool migration calculator, and trustless Node Operator inspector running directly against Ethereum Mainnet RPC." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="./logo.svg" alt="RocketScope mark" width="32" height="32" class="brand-logo" />
+        <div>
+          <span class="brand-name">RocketScope</span>
+          <span class="brand-tag">Saturn 1 · Mainnet</span>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span id="status-pill" class="status-pill status-loading" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-text">Syncing RPC…</span>
+        </span>
+        <a class="nav-link" href="./live-proof.json" target="_blank" rel="noopener">live-proof.json</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <!-- Asymmetric 65/35 Above-the-Fold Telemetry -->
+    <section class="hero-grid" aria-label="Protocol Telemetry">
+      <article class="panel focal-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">ETH MAINNET · TRUSTLESS ROCKETSTORAGE</p>
+            <h1>Saturn 1 Mainnet Telemetry</h1>
+          </div>
+          <button id="refresh-btn" type="button" class="btn btn-secondary">Refresh RPC</button>
+        </div>
+
+        <div class="focal-metric-row">
+          <div class="focal-value-wrap">
+            <span class="metric-label">rETH / ETH Exchange Rate</span>
+            <div id="metric-reth-rate" class="focal-number mono">—</div>
+            <span id="metric-reth-sub" class="metric-sub">Resolved via rocketTokenRETH.getExchangeRate()</span>
+          </div>
+          <div class="commission-stack">
+            <div class="mini-stat">
+              <span class="mini-label">NO Share</span>
+              <strong id="metric-node-share" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Voter Share</span>
+              <strong id="metric-voter-share" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">rETH Fee</span>
+              <strong id="metric-reth-fee" class="mono">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saturn 1 Megapool vs Legacy Minipool Adoption Bar -->
+        <div class="adoption-block">
+          <div class="adoption-head">
+            <span class="metric-label">Saturn 1 Megapool Adoption</span>
+            <span id="adoption-summary" class="mono adoption-val">—</span>
+          </div>
+          <div class="adoption-bar" role="img" aria-label="Megapool vs legacy minipool validator share">
+            <div id="adoption-fill" class="adoption-fill" style="width: 0%"></div>
+          </div>
+          <div class="adoption-legend">
+            <span><i class="swatch swatch-accent"></i>Megapool Validators: <strong id="metric-megapools" class="mono">—</strong></span>
+            <span><i class="swatch swatch-neutral"></i>Active Legacy Minipools: <strong id="metric-minipools" class="mono">—</strong></span>
+          </div>
+        </div>
+
+        <!-- 4 Asymmetric Compact Telemetry Readouts -->
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-label">rETH TVL</span>
+            <strong id="metric-tvl" class="kpi-val mono">—</strong>
+            <span id="metric-supply" class="kpi-sub mono">— rETH supply</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Deposit Pool</span>
+            <strong id="metric-dp-bal" class="kpi-val mono">—</strong>
+            <span id="metric-dp-node" class="kpi-sub mono">— ETH node queue</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Node Operators</span>
+            <strong id="metric-nodes" class="kpi-val mono">—</strong>
+            <span id="metric-bond-curve" class="kpi-sub mono">Base bonds: —</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">RPL / ETH Oracle</span>
+            <strong id="metric-rpl-price" class="kpi-val mono">—</strong>
+            <span class="kpi-sub">rocketNetworkPrices</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right 35% Panel: Live RPC & RocketStorage Proof -->
+      <aside class="panel rpc-panel" aria-label="RPC Endpoint and Verification">
+        <div class="panel-head-compact">
+          <h2>Direct RPC Engine</h2>
+          <span id="metric-block" class="mono block-badge">Block —</span>
+        </div>
+
+        <label class="field-label" for="rpc-select">Ethereum Mainnet RPC</label>
+        <select id="rpc-select" class="input mono">
+          <option value="https://ethereum-rpc.publicnode.com">PublicNode (Mainnet)</option>
+          <option value="https://eth.drpc.org">dRPC (Mainnet)</option>
+          <option value="https://rpc.flashbots.net">Flashbots Protect</option>
+          <option value="custom">Custom / Local Node (localhost:8545)</option>
+        </select>
+
+        <div id="custom-rpc-wrap" class="custom-rpc-wrap" hidden>
+          <label class="field-label" for="custom-rpc-input">Custom RPC URL</label>
+          <div class="inline-form">
+            <input id="custom-rpc-input" class="input mono" type="url" placeholder="http://localhost:8545" />
+            <button id="apply-rpc-btn" type="button" class="btn btn-primary">Connect</button>
+          </div>
+        </div>
+
+        <dl class="meta-list mono">
+          <div><dt>RocketStorage</dt><dd id="meta-storage">0x1d8f…0Fa46</dd></div>
+          <div><dt>RPC Latency</dt><dd id="meta-latency">—</dd></div>
+          <div><dt>Updated UTC</dt><dd id="meta-updated">—</dd></div>
+          <div><dt>Dissolve Window</dt><dd id="meta-dissolve">—</dd></div>
+        </dl>
+
+        <div class="rpc-actions">
+          <button id="export-proof-btn" type="button" class="btn btn-primary">Export live-proof.json</button>
+          <button id="toggle-contracts-btn" type="button" class="btn btn-secondary" aria-expanded="false">Resolved Contracts (13)</button>
+        </div>
+
+        <div id="contracts-drawer" class="contracts-drawer" hidden>
+          <ul id="contracts-list" class="contracts-list mono"></ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Instrument Tabs -->
+    <nav class="tabs-bar" role="tablist" aria-label="Operator Tools">
+      <button id="tab-sim" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-sim" type="button">
+        Megapool Yield &amp; Migration Simulator
+      </button>
+      <button id="tab-node" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-node" type="button">
+        Live Node Operator Inspector
+      </button>
+    </nav>
+
+    <!-- Tab 1: Megapool vs Legacy Minipool Simulator -->
+    <section id="panel-sim" class="panel tool-panel" role="tabpanel" aria-labelledby="tab-sim">
+      <div class="sim-grid">
+        <form id="sim-form" class="sim-controls" novalidate>
+          <div class="control-head">
+            <h2>Bond &amp; Migration Parameters</h2>
+            <button id="copy-report-btn" type="button" class="btn btn-secondary btn-sm">Copy Markdown</button>
+          </div>
+
+          <div class="field-grid">
+            <label class="field">
+              <span class="field-label">Available ETH Capital</span>
+              <input id="in-capital" class="input mono" type="number" min="4" max="320" step="4" value="16" />
+            </label>
+            <label class="field">
+              <span class="field-label">Base Consensus APR (%)</span>
+              <input id="in-base-apr" class="input mono" type="number" min="1" max="10" step="0.1" value="3.2" />
+            </label>
+            <label class="field">
+              <span class="field-label">Staked RPL (Vote-Eligible)</span>
+              <input id="in-rpl" class="input mono" type="number" min="0" max="50000" step="100" value="1200" />
+            </label>
+            <label class="field">
+              <span class="field-label">Exit Queue Days</span>
+              <input id="in-exit-days" class="input mono" type="number" min="0" max="60" step="1" value="5" />
+            </label>
+            <label class="field">
+              <span class="field-label">Migration Gas (ETH)</span>
+              <input id="in-gas" class="input mono" type="number" min="0" max="0.5" step="0.005" value="0.015" />
+            </label>
+            <label class="field">
+              <span class="field-label">Reduced 4 ETH Bond Slots</span>
+              <input id="in-reduced-slots" class="input mono" type="number" min="0" max="8" step="1" value="2" />
+            </label>
+          </div>
+          <p class="form-note">Commission splits (<span id="note-splits" class="mono">5.0% NO / 9.0% Voter</span>) and RPL/ETH price auto-sync from live Mainnet contracts.</p>
+        </form>
+
+        <div class="sim-output">
+          <div class="sim-headline">
+            <div>
+              <span class="metric-label">Saturn 1 Megapool Projected APR</span>
+              <div id="sim-mega-apr" class="sim-big-num mono">—</div>
+            </div>
+            <div class="breakeven-box">
+              <span class="metric-label">Migration Break-Even</span>
+              <strong id="sim-breakeven" class="mono">—</strong>
+              <span id="sim-delta" class="kpi-sub mono">—</span>
+            </div>
+          </div>
+
+          <div id="apr-chart" class="apr-chart" aria-label="APR comparison chart"></div>
+
+          <div class="table-wrap">
+            <table class="data-table mono">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th class="num">Validators</th>
+                  <th class="num">Bonded ETH</th>
+                  <th class="num">Borrowed ETH</th>
+                  <th class="num">Annual ETH</th>
+                  <th class="num">Net APR</th>
+                </tr>
+              </thead>
+              <tbody id="sim-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Live Node Operator Inspector -->
+    <section id="panel-node" class="panel tool-panel" role="tabpanel" aria-labelledby="tab-node" hidden>
+      <div class="node-header">
+        <div>
+          <h2>On-Chain Node Operator Lookup</h2>
+          <p class="form-note">Reads directly from rocketNodeManager, rocketMinipoolManager, rocketMegapoolFactory, and ERC-20 balances.</p>
+        </div>
+        <div class="preset-row" aria-label="Sample Mainnet Node Operators">
+          <button type="button" class="chip mono" data-node="0xfe1f75e8e3c4516c8526911f9cec0f0570588aea">Genesis Node #0</button>
+          <button type="button" class="chip mono" data-node="0xff886445598d9427ce2c9b356fa662029e8d4281">Node #100</button>
+          <button type="button" class="chip mono" data-node="0xbd1fcccf3c9a1077c09a353d40b773932736f3fc">Recent Saturn Node</button>
+        </div>
+      </div>
+
+      <form id="node-form" class="inline-form node-search">
+        <label class="sr-only" for="node-address-input">Node Operator Ethereum Address</label>
+        <input id="node-address-input" class="input mono" type="text" placeholder="0x… Ethereum Node Operator address" spellcheck="false" autocomplete="off" />
+        <button id="inspect-btn" type="submit" class="btn btn-primary">Inspect On-Chain</button>
+      </form>
+
+      <div id="node-error" class="alert-error" hidden></div>
+
+      <div id="node-result" class="node-result-grid" hidden>
+        <div class="node-card">
+          <span class="kpi-label">Registration</span>
+          <strong id="nd-status" class="kpi-val">—</strong>
+          <span id="nd-tz" class="kpi-sub mono">—</span>
+        </div>
+        <div class="node-card">
+          <span class="kpi-label">Legacy Minipools</span>
+          <strong id="nd-minipools" class="kpi-val mono">—</strong>
+          <span class="kpi-sub">rocketMinipoolManager</span>
+        </div>
+        <div class="node-card">
+          <span class="kpi-label">Wallet Balances</span>
+          <strong id="nd-eth" class="kpi-val mono">—</strong>
+          <span id="nd-tokens" class="kpi-sub mono">—</span>
+        </div>
+        <div class="node-card node-card-wide">
+          <span class="kpi-label">Saturn 1 Megapool Contract</span>
+          <strong id="nd-megapool-status" class="kpi-val">—</strong>
+          <span id="nd-megapool-addr" class="kpi-sub mono break-all">—</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>RocketScope · MIT License · Zero backend, zero tracking, 100% browser-to-RPC.</span>
+      <span class="mono">RocketStorage: 0x1d8f8f00cfa6758d7bE78336684788Fb0ee0Fa46</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
